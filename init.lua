@@ -86,7 +86,7 @@ vim.api.nvim_create_autocmd('PackChanged', {
 local function gh(repo) return 'https://github.com/' .. repo end
 
 vim.pack.add({
-	{ src = gh('catppuccin/nvim'), name = 'catppuccin' }, -- colorscheme
+  gh('folke/tokyonight.nvim'),                         -- colorscheme
   gh('nvim-tree/nvim-web-devicons'),                   -- file icons
   gh('nvim-lualine/lualine.nvim'),                     -- statusline + buffer bar
   gh('nvim-tree/nvim-tree.lua'),                       -- file tree
@@ -96,6 +96,7 @@ vim.pack.add({
   gh('nvim-treesitter/nvim-treesitter'),               -- syntax parsers
   { src = gh('neoclide/coc.nvim'), version = 'release' }, -- code intelligence
   gh('tpope/vim-fugitive'),                            -- git
+  gh("colomb8/rambo.nvim"),                            -- editor mode,
 })
 
 -- =============================================================================
@@ -103,32 +104,23 @@ vim.pack.add({
 -- =============================================================================
 
 -- Colorscheme -----------------------------------------------------------------
-require('catppuccin').setup({
-  flavour = 'auto',
-  background = { light = 'latte', dark = 'macchiato' },
-  term_colors = true,
+require('tokyonight').setup({
+  style = 'storm',        -- dark variant: 'storm', 'moon' or 'night'
+  light_style = 'day',    -- used when background=light
+  terminal_colors = true,
   styles = {
-    comments = { 'italic' },
-    conditionals = {},
-    miscs = {}, -- removes Catppuccin's built-in italics (HTML attributes, modules)
+    comments = { italic = true },
+    keywords = { italic = false },
+    functions = {},
+    variables = {},
   },
-  custom_highlights = function(c)
-    return {
-      -- definitions only; calls use @function.call, which stays regular
-      ['@function'] = { fg = c.blue, style = { 'bold' } },
-      ['@function.method'] = { fg = c.blue, style = { 'bold' } },
-    }
+  on_highlights = function(hl, c)
+    -- definitions only; calls use @function.call, which stays regular
+    hl['@function'] = { fg = c.blue, bold = true }
+    hl['@function.method'] = { fg = c.blue, bold = true }
   end,
-  lsp_styles = {
-    underlines = {
-      errors = { 'undercurl' },
-      warnings = { 'undercurl' },
-      hints = { 'underline' },
-      information = { 'underline' },
-    },
-  },
 })
-vim.cmd.colorscheme "catppuccin-nvim"
+vim.cmd.colorscheme 'tokyonight'
 -- Statusline and buffer bar ---------------------------------------------------
 require('lualine').setup({
   options = { theme = 'auto', globalstatus = true },
@@ -179,10 +171,13 @@ if vim.fn.executable('tree-sitter') == 1 then
   })
 end
 
--- Use treesitter highlighting for every filetype that has a parser.
+-- Insert mode with normal (Sublime-like) behavior
 vim.api.nvim_create_autocmd('FileType', {
   callback = function() pcall(vim.treesitter.start) end,
 })
+
+-- Use treesitter highlighting for every filetype that has a parser.
+require("rambo").setup()
 
 -- =============================================================================
 -- 5. Autocommands
