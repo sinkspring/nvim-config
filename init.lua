@@ -96,7 +96,7 @@ vim.pack.add({
   gh('nvim-treesitter/nvim-treesitter'),               -- syntax parsers
   { src = gh('neoclide/coc.nvim'), version = 'release' }, -- code intelligence
   gh('tpope/vim-fugitive'),                            -- git
-  gh("colomb8/rambo.nvim"),                            -- editor mode,
+  gh('colomb8/rambo.nvim'),                            -- Sublime-like editing in Insert mode
 })
 
 -- =============================================================================
@@ -171,13 +171,32 @@ if vim.fn.executable('tree-sitter') == 1 then
   })
 end
 
--- Insert mode with normal (Sublime-like) behavior
+-- Use treesitter highlighting for every filetype that has a parser.
 vim.api.nvim_create_autocmd('FileType', {
   callback = function() pcall(vim.treesitter.start) end,
 })
 
--- Use treesitter highlighting for every filetype that has a parser.
+-- Insert mode with modern (Sublime-like) editing --------------------------------
+-- Shift+arrows select, Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste.
+-- Cmd+C / Cmd+X only work if the terminal passes them on (see below).
 require("rambo").setup()
+
+-- Mouse selections start Select mode, so rambo's copy/cut/paste apply to them.
+-- Without this a mouse drag gives Visual mode, where a stray `c` deletes the
+-- selection (Vim's change command).
+vim.opt.selectmode = 'mouse'
+
+-- In plain Visual mode (v / V) Ctrl+C copies to the system clipboard too.
+vim.keymap.set('x', '<C-c>', '"+y', { desc = 'Copy selection' })
+
+-- Cmd+C / Cmd+X work only if the terminal passes them on to Neovim as
+-- <D-c> / <D-x>. In Ghostty: keybind = performable:super+c=copy_to_clipboard
+-- Cmd+V needs nothing: the terminal pastes the clipboard itself.
+-- remap = true reuses rambo's Ctrl mappings.
+vim.keymap.set('s', '<D-c>', '<C-c>', { remap = true, desc = 'Copy selection' })
+vim.keymap.set('s', '<D-x>', '<C-x>', { remap = true, desc = 'Cut selection' })
+vim.keymap.set('x', '<D-c>', '"+y', { desc = 'Copy selection' })
+vim.keymap.set('x', '<D-x>', '"+d', { desc = 'Cut selection' })
 
 -- =============================================================================
 -- 5. Autocommands
